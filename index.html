@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>G11 Pipeline Registers Viva</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+body{margin:0}
+/* Layout: sticky contents rail on the left (wide screens), one reading column; Q&A as expandable cards */
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --ink:#14212b; --muted:#56656f; --line:#d9e1e5;
+  --accent:#0d6e75; --accent-soft:#e1f0f0; --say:#8a5a00; --say-soft:#fbf1dc; --warn:#a33a2b; --warn-soft:#fbe6e2;
+  --code-bg:#eef2f4;
+  --f-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f171c; --surface:#16222a; --ink:#e4ecef; --muted:#9aabb4; --line:#2a3a44;
+  --accent:#5cc4c9; --accent-soft:#16363a; --say:#f0c060; --say-soft:#3a2f14; --warn:#f08a7a; --warn-soft:#3d1f1a;
+  --code-bg:#1d2c35; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0f171c; --surface:#16222a; --ink:#e4ecef; --muted:#9aabb4; --line:#2a3a44;
+  --accent:#5cc4c9; --accent-soft:#16363a; --say:#f0c060; --say-soft:#3a2f14; --warn:#f08a7a; --warn-soft:#3d1f1a;
+  --code-bg:#1d2c35; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 4rem}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:230px minmax(0,1fr);gap:3rem}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)} nav.toc{display:none}}
+nav.toc{position:sticky;top:env(safe-area-inset-top, 0px);align-self:start;padding-top:2.5rem;max-height:100vh;overflow:auto;font-size:.88rem}
+nav.toc a{display:block;color:var(--muted);text-decoration:none;padding:.22rem 0 .22rem .7rem;border-left:2px solid var(--line)}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--accent);border-left-color:var(--accent);outline:none}
+nav.toc .lbl{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.6rem}
+main{min-width:0;padding-top:2.5rem}
+header.top{border-bottom:1px solid var(--line);padding-bottom:1.6rem;margin-bottom:1rem}
+.eyebrow{font-family:var(--f-mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-size:clamp(2rem,5vw,2.8rem);line-height:1.1;margin:.4rem 0 .8rem;text-wrap:balance}
+h2{font-family:var(--f-display);font-size:1.6rem;margin:3rem 0 .8rem;padding-top:.5rem;text-wrap:balance;scroll-margin-top:1rem}
+h3{font-family:var(--f-display);font-size:1.15rem;margin:1.8rem 0 .5rem}
+p,li{max-width:70ch}
+.lede{font-size:1.08rem;color:var(--muted);max-width:68ch}
+code,kbd{font-family:var(--f-mono);font-size:.88em;background:var(--code-bg);padding:.08em .35em;border-radius:4px}
+pre{font-family:var(--f-mono);font-size:.85rem;line-height:1.5;background:var(--code-bg);padding:1rem 1.1rem;border-radius:8px;overflow-x:auto;margin:1rem 0}
+pre code{background:none;padding:0}
+.say{background:var(--say-soft);border-left:3px solid var(--say);padding:.9rem 1.1rem;border-radius:0 8px 8px 0;margin:1.1rem 0;max-width:75ch}
+.say b.k{display:block;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--say);margin-bottom:.3rem}
+.warn{background:var(--warn-soft);border-left:3px solid var(--warn);padding:.9rem 1.1rem;border-radius:0 8px 8px 0;margin:1.1rem 0;max-width:75ch}
+.warn b.k{display:block;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--warn);margin-bottom:.3rem}
+.tbl{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;font-size:.92rem;min-width:100%}
+th,td{text-align:left;padding:.5rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.figure{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1rem;margin:1.2rem 0;overflow-x:auto}
+.figure svg{display:block;min-width:640px;width:100%;height:auto}
+.figure .cap{font-size:.85rem;color:var(--muted);margin-top:.5rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.8rem;margin:1.2rem 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem}
+.stat .v{font-family:var(--f-display);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.stat .l{font-size:.82rem;color:var(--muted);line-height:1.35}
+.qa-tools{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0 1.2rem}
+button{font-family:var(--f-body);font-size:.88rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.4rem .8rem;cursor:pointer}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+details.q{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:.5rem 0;max-width:80ch}
+details.q summary{cursor:pointer;padding:.7rem 1rem;font-weight:500;list-style:none;display:flex;gap:.7rem}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary::before{content:"+";font-family:var(--f-mono);color:var(--accent);flex:none;width:1ch}
+details.q[open] summary::before{content:"−"}
+details.q .a{padding:0 1rem .9rem 2.4rem;color:var(--ink)}
+details.q .a p{margin:.4rem 0}
+.tag{font-family:var(--f-mono);font-size:.7rem;padding:.05rem .4rem;border-radius:4px;background:var(--accent-soft);color:var(--accent);margin-left:auto;flex:none;align-self:center;white-space:nowrap}
+.tag.hot{background:var(--warn-soft);color:var(--warn)}
+dl.gl{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:.4rem 1.2rem;margin:1rem 0;max-width:900px}
+dl.gl dt{font-family:var(--f-mono);font-size:.88rem;font-weight:500;color:var(--accent)}
+dl.gl dd{margin:0;padding-bottom:.5rem;border-bottom:1px solid var(--line)}
+@media (max-width:560px){dl.gl{grid-template-columns:minmax(0,1fr)} dl.gl dd{padding-bottom:.8rem}}
+ol.steps li{margin:.35rem 0}
+.muted{color:var(--muted)}
+footer{margin-top:4rem;font-size:.85rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="lbl">Contents</div>
+  <a href="#pitch">The 60-second answer</a>
+  <a href="#pipeline">What a pipeline is</a>
+  <a href="#registers">The four registers</a>
+  <a href="#rule">The one rule (code walkthrough)</a>
+  <a href="#bubble">Bubbles, NOP and held fields</a>
+  <a href="#freeze">MEM/WB freeze rule</a>
+  <a href="#events">Stalls, flushes and events</a>
+  <a href="#monitor">The pipeline monitor</a>
+  <a href="#top">pipeline_top</a>
+  <a href="#verify">Testbenches T11-1 to T11-5</a>
+  <a href="#vivado">The Vivado flow, in order</a>
+  <a href="#reports">Reading your Vivado reports</a>
+  <a href="#asic">The ASIC flow (SKY130)</a>
+  <a href="#numbers">Numbers to memorise</a>
+  <a href="#qa">Viva questions</a>
+  <a href="#weak">Weak spots to prepare</a>
+</nav>
+
+<main>
+<header class="top">
+  <div class="eyebrow">EE2102H · RV16 processor · Group 11 · Task 11</div>
+  <h1>Pipeline registers and the pipeline monitor</h1>
+  <p class="lede">Everything you need for the viva, explained from basic Verilog upward: what you built, why each design choice was made, what every Vivado and ASIC step means, and the questions examiners usually ask. Every number here comes from your report and code.</p>
+</header>
+
+<section id="pitch">
+<h2>The 60-second answer</h2>
+<p>Expect to be asked "explain your project" first. Practise saying this out loud.</p>
+<div class="say"><b class="k">Say this</b>
+Our task was the four pipeline registers of the 5-stage RV16 processor: IF/ID, ID/EX, EX/MEM and MEM/WB, plus a simulation-only pipeline monitor. Each register is a bank of flip-flops with <code>clk</code>, <code>rst</code>, <code>en</code> and <code>flush</code>. They all follow one rule: if reset or flush, load a bubble; else if enable, load the new values; else hold. A bubble clears only the fields that can cause side effects (valid, control, exception, rd, register-write), and the instruction becomes NOP. Data fields just hold, which saves logic. MEM/WB has one extra rule: when frozen by the bus, it keeps its data but clears valid, so an instruction is retired only once.<br><br>
+In total it is 438 flip-flops and only 9 LUTs on the FPGA. We verified it with five self-checking testbenches, then synthesised it in Vivado for the ZCU104. Post-synthesis functional and timing simulation both gave 0 errors. We also took it from RTL to GDSII on SKY130 at 50 MHz. The layout is DRC-clean and LVS-clean, with setup slack of +14.19 ns and hold slack of +0.20 ns.
+</div>
+</section>
+
+<section id="pipeline">
+<h2>What a pipeline is, and why it needs registers</h2>
+<p>A processor runs each instruction in five steps:</p>
+<ol class="steps">
+  <li><b>IF (fetch):</b> read the instruction from memory at address <code>pc</code>.</li>
+  <li><b>ID (decode):</b> work out what the instruction is, read the two source registers, and build the control signals and the immediate.</li>
+  <li><b>EX (execute):</b> the ALU computes, branches are resolved, and multiply/divide happens.</li>
+  <li><b>MEM (memory):</b> loads and stores access data memory or the bus.</li>
+  <li><b>WB (write-back):</b> the result is written into the destination register <code>rd</code>.</li>
+</ol>
+<p>Without pipelining, one instruction does all five steps before the next one starts. With pipelining it works like an assembly line: while instruction 1 is in EX, instruction 2 is in ID and instruction 3 is in IF. Up to five instructions are in flight at once, so throughput approaches one instruction per clock.</p>
+<p>For this to work, each stage must hand its results to the next stage <b>at the clock edge</b> and then immediately start on a new instruction. The <b>pipeline register</b> catches and holds those results for one cycle. That is your project.</p>
+
+<div class="figure">
+<svg viewBox="0 0 900 190" role="img" aria-label="Five pipeline stages with four pipeline registers between them">
+  <style>
+    .st{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+    .rg{fill:var(--say-soft);stroke:var(--say);stroke-width:1.5}
+    .t{fill:var(--ink);font-family:var(--f-display);font-size:18px;font-weight:700}
+    .s{fill:var(--muted);font-family:var(--f-mono);font-size:11px}
+    .r{fill:var(--say);font-family:var(--f-mono);font-size:12px;font-weight:500}
+    .ar{stroke:var(--muted);stroke-width:1.5;fill:none}
+  </style>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+  <rect class="st" x="10" y="50" width="110" height="70" rx="6"/><text class="t" x="65" y="85" text-anchor="middle">IF</text><text class="s" x="65" y="105" text-anchor="middle">fetch</text>
+  <rect class="rg" x="145" y="35" width="34" height="100" rx="3"/><text class="r" x="162" y="155" text-anchor="middle">IF/ID</text><text class="s" x="162" y="172" text-anchor="middle">71 FF</text>
+  <rect class="st" x="205" y="50" width="110" height="70" rx="6"/><text class="t" x="260" y="85" text-anchor="middle">ID</text><text class="s" x="260" y="105" text-anchor="middle">decode</text>
+  <rect class="rg" x="340" y="35" width="34" height="100" rx="3"/><text class="r" x="357" y="155" text-anchor="middle">ID/EX</text><text class="s" x="357" y="172" text-anchor="middle">161 FF</text>
+  <rect class="st" x="400" y="50" width="110" height="70" rx="6"/><text class="t" x="455" y="85" text-anchor="middle">EX</text><text class="s" x="455" y="105" text-anchor="middle">execute</text>
+  <rect class="rg" x="535" y="35" width="34" height="100" rx="3"/><text class="r" x="552" y="155" text-anchor="middle">EX/MEM</text><text class="s" x="552" y="172" text-anchor="middle">136 FF</text>
+  <rect class="st" x="595" y="50" width="110" height="70" rx="6"/><text class="t" x="650" y="85" text-anchor="middle">MEM</text><text class="s" x="650" y="105" text-anchor="middle">memory</text>
+  <rect class="rg" x="730" y="35" width="34" height="100" rx="3"/><text class="r" x="747" y="155" text-anchor="middle">MEM/WB</text><text class="s" x="747" y="172" text-anchor="middle">70 FF</text>
+  <rect class="st" x="790" y="50" width="100" height="70" rx="6"/><text class="t" x="840" y="85" text-anchor="middle">WB</text><text class="s" x="840" y="105" text-anchor="middle">write-back</text>
+  <path class="ar" d="M120 85 H143" marker-end="url(#ah)"/><path class="ar" d="M179 85 H203" marker-end="url(#ah)"/>
+  <path class="ar" d="M315 85 H338" marker-end="url(#ah)"/><path class="ar" d="M374 85 H398" marker-end="url(#ah)"/>
+  <path class="ar" d="M510 85 H533" marker-end="url(#ah)"/><path class="ar" d="M569 85 H593" marker-end="url(#ah)"/>
+  <path class="ar" d="M705 85 H728" marker-end="url(#ah)"/><path class="ar" d="M764 85 H788" marker-end="url(#ah)"/>
+  <text class="s" x="450" y="20" text-anchor="middle">every register: clk, rst, en (stall when 0), flush (bubble when 1)</text>
+</svg>
+<div class="cap">Your four registers (amber) sit between the five stages. Total: 438 flip-flops.</div>
+</div>
+
+<p><b>Naming convention:</b> every port is <code>&lt;stage&gt;_&lt;field&gt;</code>. Inputs carry the earlier stage's name and outputs the later stage's. For example, <code>pipe_if_id</code> takes <code>if_pc</code> in and gives <code>id_pc</code> out.</p>
+</section>
+
+<section id="registers">
+<h2>The four registers</h2>
+<p>The flip-flop count is simply the sum of the field widths. Examiners like asking you to add one up, so know at least one sum by heart.</p>
+<div class="tbl"><table>
+<thead><tr><th>Register</th><th>Fields (width)</th><th>Sum = FFs</th></tr></thead>
+<tbody>
+<tr><td><code>pipe_if_id</code></td><td>valid 1, pc 16, inst 32, pred_taken 1, exc 1, exc_cause 4, exc_tval 16</td><td class="n">71</td></tr>
+<tr><td><code>pipe_id_ex</code></td><td>valid 1, pc 16, inst 32, pred_taken 1, <b>ctrl 30</b>, imm 16, rs1_data 16, rs2_data 16, rs1 4, rs2 4, rd 4, exc 1, exc_cause 4, exc_tval 16</td><td class="n">161</td></tr>
+<tr><td><code>pipe_ex_mem</code></td><td>valid 1, pc 16, inst 32, ctrl 30, result 16, store_data 16, rd 4, exc 1, exc_cause 4, exc_tval 16</td><td class="n">136</td></tr>
+<tr><td><code>pipe_mem_wb</code></td><td>valid 1, pc 16, inst 32, rd 4, rf_wen 1, wdata 16</td><td class="n">70</td></tr>
+<tr><td><b>Total</b></td><td></td><td class="n"><b>438</b></td></tr>
+</tbody></table></div>
+
+<h3>What each field means</h3>
+<dl class="gl">
+<dt>valid</dt><dd>1 if this slot holds a real instruction, 0 if it is a bubble (empty slot).</dd>
+<dt>pc (16)</dt><dd>Address of the instruction. RV16 has a 16-bit address space.</dd>
+<dt>inst (32)</dt><dd>The 32-bit instruction word itself (RISC-V encoding). Carried along mainly for the monitor, tracing and exceptions.</dd>
+<dt>pred_taken</dt><dd>Did the fetch stage predict that this branch is taken? EX compares this against the real outcome.</dd>
+<dt>ctrl (30)</dt><dd>The control bundle from the decoder. Bit 0 is <code>C_RF_WEN</code> (write the register file). Other bits include ALU op, memory read/write, branch, jal/jalr, multiply/divide enable, CSR and MRET.</dd>
+<dt>imm (16)</dt><dd>Immediate value decoded from the instruction.</dd>
+<dt>rs1_data, rs2_data</dt><dd>Values read from the two source registers.</dd>
+<dt>rs1, rs2, rd (4 each)</dt><dd>Register numbers (16 registers, so 4 bits). The forwarding and hazard units need these.</dd>
+<dt>exc, exc_cause, exc_tval</dt><dd>Exception flag, its cause code, and the "trap value" (for example the faulting address). An exception travels down the pipe and is taken in MEM.</dd>
+<dt>result</dt><dd>ALU result from EX (also the address for loads and stores).</dd>
+<dt>store_data</dt><dd>Data to write for a store instruction.</dd>
+<dt>rf_wen, wdata</dt><dd>Register-file write enable and the value to write, used in WB.</dd>
+</dl>
+</section>
+
+<section id="rule">
+<h2>The one rule, walked through in code</h2>
+<p>All four registers follow the same rule from the task sheet:</p>
+<div class="say"><b class="k">The rule</b>
+<code>if (rst | flush)</code> make a bubble; <code>else if (en)</code> load; <code>else</code> hold.<br>
+So <b>flush beats enable</b>, and <b>reset produces exactly the same bubble as flush</b>.</div>
+<p>This is the whole of <code>pipe_if_id.v</code>:</p>
+<pre><code>always @(posedge clk) begin          // runs only at the rising clock edge
+    if (rst | flush) begin           // 1st priority: reset or flush
+        id_valid      &lt;= 1'b0;       //   bubble: not a real instruction
+        id_inst       &lt;= `NOP_INST;  //   instruction becomes NOP
+        id_pred_taken &lt;= 1'b0;
+        id_exc        &lt;= 1'b0;       //   no exception
+    end else if (en) begin           // 2nd priority: load new values
+        id_valid      &lt;= if_valid;
+        id_pc         &lt;= if_pc;
+        id_inst       &lt;= if_inst;
+        ...                          //   every field copied across
+    end                              // no else: values are held (stall)
+end</code></pre>
+<p>Key points examiners pick at:</p>
+<ul>
+<li><b>Synchronous reset.</b> The sensitivity list is only <code>posedge clk</code>, so <code>rst</code> acts only at a clock edge. Xilinx flip-flops have a built-in synchronous reset/set pin (FDRE/FDSE), so this costs no extra logic, and it avoids glitch problems.</li>
+<li><b>Non-blocking <code>&lt;=</code>.</b> Every register samples its input at the same instant, before any of them update. With blocking <code>=</code>, simulation could chain values through several stages in one edge (a race).</li>
+<li><b>Holding needs no code.</b> If nothing is assigned, a <code>reg</code> in a clocked block keeps its value. In hardware this becomes the flip-flop's <b>clock-enable (CE)</b> pin.</li>
+<li><b>Priority comes from if/else order.</b> Because the flush check comes first, <code>en=1, flush=1</code> gives a bubble. Test T11-1 checks exactly this.</li>
+<li><b>No logic in the register.</b> The task sheet says "no logic other than the enable/flush multiplexers". On the FPGA each register is flip-flops plus about 2 LUTs: one computes <code>rst|flush</code>, the other <code>en &amp; ~(rst|flush)</code>.</li>
+<li><b><code>`default_nettype none</code></b> at the top makes any misspelt signal name a compile error, instead of Verilog silently creating a new 1-bit wire. It is reset to <code>wire</code> at the end so other files are unaffected.</li>
+<li><b><code>`include "rv16_defs.vh"</code></b> brings in shared constants such as <code>`NOP_INST</code>, <code>`CTRL_W</code> (30) and <code>`C_RF_WEN</code> (bit 0). That header belongs to the coordinator, so you never edit it.</li>
+</ul>
+</section>
+
+<section id="bubble">
+<h2>Bubbles, NOP and held fields</h2>
+<p>A <b>bubble</b> is an empty pipeline slot: a stage doing nothing for one cycle. Stalls and flushes insert bubbles.</p>
+<h3>Which fields are cleared, and why only those</h3>
+<p>Only fields that could cause a <b>side effect</b> are cleared: something that changes state (a register write, a memory write, a branch, an exception, a retired-instruction count).</p>
+<div class="tbl"><table>
+<thead><tr><th>Cleared on bubble</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><code>valid = 0</code></td><td>Marks the slot as empty. Counters and the monitor ignore it.</td></tr>
+<tr><td><code>ctrl = 0</code></td><td>No register write, memory access, branch or CSR operation.</td></tr>
+<tr><td><code>exc = 0</code></td><td>A flushed instruction must not raise an exception.</td></tr>
+<tr><td><code>rd = 0</code></td><td>x0 is hard-wired to zero, so even a write to it is harmless, and forwarding never matches x0.</td></tr>
+<tr><td><code>rf_wen = 0</code> (MEM/WB)</td><td>No register-file write.</td></tr>
+<tr><td><code>inst = NOP</code></td><td><code>0x00000013</code> = <code>addi x0, x0, 0</code>, the official RISC-V NOP. It does nothing.</td></tr>
+<tr><td><code>pred_taken = 0</code></td><td>Your own addition: a stale prediction bit on a bubble could look like a branch to the branch unit.</td></tr>
+</tbody></table></div>
+<p><b>Held, not cleared:</b> pc, imm, rs1_data, rs2_data, rs1, rs2, result, store_data, wdata, exc_cause, exc_tval. These are pure data and are harmless while <code>valid</code> and <code>ctrl</code> are 0. The task sheet allows this.</p>
+<div class="say"><b class="k">Why this is a good choice</b>
+It removes reset/clear logic from 228 of the 438 flip-flops (about two-thirds). Those flops only need a clock enable. On SKY130 this shows up directly: 210 <code>dfxtp_1</code> (the cleared fields) and 228 <code>edfxtp_1</code> (flops with a built-in enable, for the held fields).</div>
+<p><b>Side effect:</b> held fields are X (unknown) after power-up until the first load. That is why the waveforms show red <code>xxxx</code> at time 0. It is harmless because <code>valid=0</code> and <code>ctrl=0</code> gate every use.</p>
+<p><b>Why 3 FDSE flip-flops?</b> On reset, <code>inst</code> becomes <code>0x00000013</code> = binary <code>...0001 0011</code>. Bits 0, 1 and 4 are 1, so those three flops need a synchronous <b>set</b> (FDSE). Every other cleared bit uses a synchronous <b>reset</b> (FDRE).</p>
+</section>
+
+<section id="freeze">
+<h2>The MEM/WB freeze rule (the one special case)</h2>
+<p>MEM/WB has one extra line compared with the others:</p>
+<pre><code>end else if (en) begin
+    wb_valid &lt;= mem_valid; ...      // normal load
+end else begin
+    wb_valid &lt;= 1'b0;               // en = 0: keep data, clear valid only
+end</code></pre>
+<p><b>When it happens:</b> a load or store in MEM waits for the bus (mem_stall, event <code>MS</code>). The whole pipeline freezes, so MEM/WB gets <code>en=0</code>.</p>
+<p><b>Why keep the data?</b> The instruction frozen in EX may still be taking a forwarded operand from WB. If WB's data disappeared, EX would compute with the wrong value.</p>
+<p><b>Why clear valid?</b> The instruction in WB has already been written back and counted. If <code>wb_valid</code> stayed 1 for three frozen cycles, it would be retired, counted in <code>minstret</code> and traced three times. Clearing valid at the first held edge means it retires <b>exactly once</b>. Writing the same value into the register file again during the freeze is harmless.</p>
+<p>Test <b>T11-3</b> checks this: load A, hold <code>en=0</code> for 3 cycles (data held, valid 0 from the first held cycle), then <code>en=1</code> loads B.</p>
+</section>
+
+<section id="events">
+<h2>Stalls, flushes and the six events</h2>
+<p>Your registers do not decide when to stall or flush. The hazard unit (Task 12) drives <code>en</code> and <code>flush</code>. You must still be able to say what each event does to the pipeline, because the monitor prints these events.</p>
+<div class="tbl"><table>
+<thead><tr><th>Code</th><th>Event</th><th>What happens on the next line of pipe.log</th></tr></thead>
+<tbody>
+<tr><td class="n">LU</td><td>Load-use hazard: a load in EX, and the instruction in ID needs its result</td><td>IF and ID are held (en=0), and a bubble enters EX (ID/EX flushed). The load result is ready one cycle later.</td></tr>
+<tr><td class="n">MD</td><td>M-unit (multiply/divide) busy in EX</td><td>IF, ID and EX are held, and a bubble enters MEM.</td></tr>
+<tr><td class="n">MS</td><td>Memory stall: bus busy</td><td>Everything frozen; WB shows a bubble (the freeze rule).</td></tr>
+<tr><td class="n">BR</td><td>EX redirect: a taken or mispredicted branch or jump</td><td>IF jumps to the target (0040 in the test), and ID and EX become bubbles (wrong-path instructions flushed).</td></tr>
+<tr><td class="n">TR</td><td>Trap taken (exception or interrupt) in MEM</td><td>IF jumps to <code>mtvec</code> (the trap handler, 0080 in the test), and all four stages become bubbles.</td></tr>
+<tr><td class="n">MR</td><td>MRET: return from the trap handler</td><td>PC goes back to <code>mepc</code>, and younger instructions are flushed.</td></tr>
+</tbody></table></div>
+<p><b>Stall vs flush in one line:</b> a <b>stall</b> (en=0) freezes an instruction in place and keeps it. A <b>flush</b> deletes it by turning it into a bubble.</p>
+<p><b>Integration point:</b> because the registers implement "flush beats enable" themselves, the hazard unit can assert both in the same cycle (for example a branch redirect during a multiply stall) without special handling.</p>
+</section>
+
+<section id="monitor">
+<h2>The pipeline monitor (<code>pipe_monitor.v</code>)</h2>
+<p>A <b>simulation-only</b> debugging tool. Every clock cycle it writes one line to <code>pipe.log</code> showing what each stage holds:</p>
+<pre><code>c000004 IF 000c | ID 0008 00128333 | EX 0004 00011283 | MEM 0000 00500093 | WB ---- bubble | LU</code></pre>
+<ul>
+<li><code>c000004</code> is the cycle number in decimal; <code>c000001</code> is the first cycle after reset is released. No line is written while <code>rst=1</code>.</li>
+<li><code>IF 000c</code> is the fetch PC. Each other stage prints <code>pc instruction</code>, or <code>---- bubble</code> when its valid bit is 0.</li>
+<li>The last field lists active events in a fixed order (LU MD MS BR TR MR), or <code>-</code> if none.</li>
+<li>It samples on the rising edge that <b>ends</b> the cycle, so a line shows what each stage held <b>during</b> that cycle. An event's effect appears on the <b>next</b> line.</li>
+<li>With <code>+define+RV16_DISASM</code> it prints readable assembly (<code>add x6,x5,x1</code>) using the <code>rv16_disasm</code> module. Without it, it prints the 8-digit hex word.</li>
+<li><code>VERBOSE=1</code> also prints each line to the console. Your testbench uses <code>VERBOSE(0)</code>, so nothing appears in the console except PASS/FAIL.</li>
+</ul>
+<h3>Why it can't be synthesised</h3>
+<p>It uses <code>$fopen</code>, <code>$fwrite</code>, <code>$sformat</code> and string handling. These are <b>system tasks</b> that only exist inside a simulator, and there is no hardware equivalent of "write to a file". In <code>pipeline_top.v</code> it sits inside <code>`ifndef SYNTHESIS ... `endif</code>. Synthesis tools define <code>SYNTHESIS</code> automatically, so they skip it, while simulation includes it.</p>
+<h3>How T11-5 checks it</h3>
+<p>The testbench plays a scripted 12-cycle program (addi, lh, add, mul, beq, sh) with all six events. It then reads <code>pipe.log</code> and the hand-written <code>golden_pipe.log</code> line by line with <code>$fgets</code> and compares them. Any difference prints FAIL. If every line matches, it prints PASS.</p>
+<div class="warn"><b class="k">The Vivado problem you hit (good story if asked)</b>
+At first the monitor test printed FAIL in Vivado, even though it passed in Icarus. XSim runs from <code>project.sim/sim_1/behav/xsim/</code>, so the relative path <code>tb/golden_pipe.log</code> did not exist there. <code>$fopen</code> returned 0, and <code>$fgets</code> had nothing to compare against. Using an absolute Windows path also failed, because the backslashes were read as escape characters. The fix was to add the golden logs as simulation sources, so Vivado copies them into the xsim folder, and open them by file name only.</div>
+</section>
+
+<section id="top">
+<h2><code>pipeline_top.v</code>: the top module</h2>
+<p>Synthesis and the layout need one top module, so <code>pipeline_top</code> chains the four registers exactly as in the real core: the outputs of IF/ID feed ID/EX, and so on.</p>
+<ul>
+<li>Each register has its own <code>en</code>/<code>flush</code> pair (<code>ifid_en</code>, <code>idex_flush</code>, …), because the hazard unit controls them separately.</li>
+<li>Signals produced by the stages between registers (decoder output, ALU result, write-back data) come in as top-level inputs, because those stages belong to other groups.</li>
+<li><code>mem_rf_wen</code> for MEM/WB is taken from <code>mem_ctrl[`C_RF_WEN]</code> (bit 0 of the control bundle).</li>
+<li>EX/MEM's exception input is <code>ex_merged_exc</code>: the exception carried from earlier merged with any new exception raised in EX.</li>
+<li>686 signal pins. This is why a normal (not out-of-context) Vivado run complained about I/O, as explained below.</li>
+</ul>
+</section>
+
+<section id="verify">
+<h2>Testbenches T11-1 to T11-5</h2>
+<p>Every testbench is <b>self-checking</b>: it computes the expected value itself, compares every output bit, prints <code>FAIL: &lt;test&gt;</code> on the first mismatch, and prints <code>PASS</code> at the end. You never have to judge a waveform by eye.</p>
+<div class="tbl"><table>
+<thead><tr><th>Test</th><th>What it checks</th></tr></thead>
+<tbody>
+<tr><td class="n">T11-1</td><td>Reset gives a bubble, then load A, hold (en=0), flush, load B. Also checks that flush beats en and rst beats en. For ID/EX this is the task-sheet timing diagram (load 0010, hold, flush, load 0014).</td></tr>
+<tr><td class="n">T11-2</td><td>Load all ones, then flush. Every bubble field is checked by name: valid, ctrl, exc, rd, rf_wen and pred_taken are 0, and inst is NOP.</td></tr>
+<tr><td class="n">T11-3</td><td>MEM/WB freeze rule (see above).</td></tr>
+<tr><td class="n">T11-4</td><td><b>Walking one</b>: set exactly one input bit to 1, for every bit (71, 161, 136 and 70 bits), and check that exactly the matching output bit is 1. This proves there are no swapped, missing or shorted wires.</td></tr>
+<tr><td class="n">T11-5</td><td>Monitor against the golden log (see above).</td></tr>
+</tbody></table></div>
+<h3>Tricks used in the testbenches (expect questions)</h3>
+<ul>
+<li><b>Pack all inputs into one vector.</b> <code>assign {mem_valid, mem_pc, ...} = in;</code> and <code>out = {wb_valid, wb_pc, ...}</code> in the same order, so one comparison checks every bit.</li>
+<li><b><code>!==</code> instead of <code>!=</code>.</b> <code>!==</code> is the 4-state case inequality: it treats X and Z as real values. With <code>!=</code>, comparing with X gives X, the <code>if</code> is false, and a bug would slip through.</li>
+<li><b>Apply stimulus 1 ns after the rising edge</b> (<code>@(posedge clk); #1;</code>). Inputs never change exactly at the clock edge, so there is no race between the testbench and the design.</li>
+<li><b>Mutation testing</b> (the report calls it sensitivity): you deliberately inserted bugs (rd not cleared, two imm bits swapped, valid not cleared on freeze, en beating flush, wrong NOP word) and confirmed every one gave FAIL. This shows the tests can actually catch bugs.</li>
+<li><b>Top-level random test:</b> <code>tb_pipeline_top.v</code> keeps its own model of the four registers written from the rules, drives 5000 cycles of random en/flush/rst/data, and compares all 438 outputs every cycle, counting <code>errors</code>.</li>
+</ul>
+</section>
+
+<section id="vivado">
+<h2>The Vivado flow, in order</h2>
+<p>You said you don't know the names of the steps, so here they are in the order they happen. Each later step checks a more "real" version of the design.</p>
+<ol class="steps">
+<li><b>RTL / behavioural simulation</b> runs your Verilog code directly. There are no gates and no delays. It checks that the logic is right. <span class="muted">(Flow Navigator → Run Simulation → Run Behavioral Simulation)</span></li>
+<li><b>Synthesis</b> translates Verilog into FPGA primitives: LUTs (look-up tables for logic) and FFs (flip-flops), connected as a <b>netlist</b>. Placement and wiring have not happened yet.</li>
+<li><b>Post-synthesis functional simulation</b> simulates that netlist with <b>zero delay</b>. It checks that synthesis didn't change the behaviour, for example through a latch, an optimised-away signal or a mismatch between simulation and synthesis.</li>
+<li><b>Post-synthesis timing simulation</b> uses the same netlist plus the cell delays from an <b>SDF file</b> (Standard Delay Format). It checks that the design still works with real gate delays. Wire delays are only estimated at this stage.</li>
+<li><b>Implementation</b> (place and route): <code>opt_design</code>, <code>place_design</code> and <code>route_design</code> put cells on real chip locations and wire them. After this come post-implementation simulation and timing with real routing delays. Your report stopped at post-synthesis, which is what the task asked for.</li>
+<li><b>Bitstream generation</b> produces the <code>.bit</code> file that programs the FPGA. You did not need this, because the block is not a standalone chip design.</li>
+</ol>
+<h3>Vivado words you must know</h3>
+<dl class="gl">
+<dt>ZCU104 / xczu7ev-ffvc1156-2-e</dt><dd>Your target board and its chip: Zynq UltraScale+ <b>XCZU7EV</b>, package FFVC1156, speed grade -2, extended temperature. It has 230,400 LUTs and 460,800 FFs.</dd>
+<dt>XDC</dt><dd>Xilinx Design Constraints file (Tcl syntax): clock definition, I/O delays and pin locations. Yours has <code>create_clock -period 20</code> (50 MHz) and 4 ns input and output delays, with no pin locations because the ports connect to other modules, not to board pins.</dd>
+<dt>LUT</dt><dd>Look-up table: a small memory that implements any logic function of up to 6 inputs. LUT2 and LUT3 are 2- and 3-input functions.</dd>
+<dt>FDRE / FDSE</dt><dd>Xilinx D flip-flop with Clock Enable and synchronous Reset (R) or synchronous Set (S).</dd>
+<dt>IOB / bonded IOB</dt><dd>Input/output buffer at a physical package pin.</dd>
+<dt>Out-of-context (OOC)</dt><dd><code>-mode out_of_context</code>: synthesise a block as a <b>part</b> of a bigger design, so Vivado does not insert I/O buffers on its ports. Use it for sub-blocks like yours.</dd>
+<dt>GSR / glbl.v</dt><dd>Global Set/Reset. In netlist simulation, <code>glbl.v</code> holds all flops in reset for the first <b>100 ns</b>. That is why your top-level testbench holds reset for 200 ns.</dd>
+<dt>SDF</dt><dd>Standard Delay Format: a file of delays for every cell and net, back-annotated into timing simulation.</dd>
+<dt>SAIF</dt><dd>Switching Activity Interchange Format: how often each signal toggles, taken from simulation. Feeding it to <code>report_power</code> raises power confidence from Low.</dd>
+<dt>BRAM / DSP / LUTRAM</dt><dd>Block RAM, DSP48 multiply-accumulate slices and LUTs used as small RAM. You used none, which is correct for pure registers.</dd>
+<dt>Latch</dt><dd>A level-sensitive storage element, usually created by mistake from an incomplete <code>if</code> in a combinational block. You have 0, because all storage is in <code>posedge clk</code> blocks.</dd>
+</dl>
+</section>
+
+<section id="reports">
+<h2>Reading your Vivado reports</h2>
+<h3>Utilisation</h3>
+<div class="stats">
+<div class="stat"><div class="v">438</div><div class="l">flip-flops, exactly the sum of field widths</div></div>
+<div class="stat"><div class="v">9</div><div class="l">LUTs: only the enable/flush logic</div></div>
+<div class="stat"><div class="v">&lt;1%</div><div class="l">of the XCZU7EV</div></div>
+<div class="stat"><div class="v">0</div><div class="l">BRAM, DSP and latches</div></div>
+</div>
+<div class="warn"><b class="k">"Bonded IOB 678 (&gt;100%)" in red</b>
+This run was not out-of-context, so Vivado treated <code>pipeline_top</code> as the whole chip and put an I/O buffer on every port: 678 of them, against 360 pins on the package. In the real processor these ports are internal wires, not pins. Rerunning with <code>-mode out_of_context</code> removes the buffers; the LUT and FF counts do not change. Admit this openly. It affects only the report, not the design.</div>
+
+<h3>Timing</h3>
+<dl class="gl">
+<dt>Setup time</dt><dd>Data must arrive at a flip-flop <b>before</b> the clock edge, by the setup time. A path that is too slow causes a setup violation.</dd>
+<dt>Hold time</dt><dd>Data must stay stable <b>after</b> the edge, for the hold time. A path that is too fast causes a hold violation, which raising the clock period cannot fix.</dd>
+<dt>Slack</dt><dd>Required time minus arrival time. <b>Positive means the path meets timing.</b> WNS = worst negative slack (the worst setup slack). TNS = total negative slack, the sum over failing paths (0 = no failures). WHS and THS are the same for hold.</dd>
+<dt>Input / output delay (4 ns)</dt><dd>Models the logic outside your block: an input arrives 4 ns after the edge, and an output must be ready 4 ns before the next edge.</dd>
+<dt>Critical path</dt><dd>The slowest path. Yours is an enable input → one gate → the flip-flop CE pin. There is no logic between registers, so 50 MHz is easy.</dd>
+</dl>
+<p><b>Setup slack, worked through</b> (ASIC post-synthesis): the clock period is 20 ns. Subtracting 0.25 ns uncertainty and the flop setup time gives a required time of 19.28 ns. The signal arrives at 4 ns (input delay) plus about 4.3 ns through the input and the fan-out-92 AND gate, so 8.30 ns. Slack = 19.28 − 8.30 = <b>+10.98 ns</b>.</p>
+
+<h3>Power</h3>
+<div class="tbl"><table>
+<thead><tr><th>Part</th><th>Power</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td>Device static</td><td class="n">0.593 W (78%)</td><td>Leakage of the whole XCZU7EV chip. Any design pays this, even an empty one.</td></tr>
+<tr><td>I/O</td><td class="n">0.167 W (22%)</td><td>The 678 port buffers (the non-OOC artefact).</td></tr>
+<tr><td>Clocks</td><td class="n">0.001 W</td><td>Clock network</td></tr>
+<tr><td>Signals + logic</td><td class="n">~0.001 W</td><td>Your actual registers</td></tr>
+<tr><td><b>Total</b></td><td class="n"><b>0.761 W</b></td><td>Junction temperature 25.7 °C</td></tr>
+</tbody></table></div>
+<p><b>Static power</b> is leakage that flows even when nothing switches. <b>Dynamic power</b> is <i>P = α·C·V²·f</i> (activity × capacitance × voltage² × frequency), used whenever signals toggle. Your design itself uses about 2 mW. Confidence is "Low" because no SAIF activity file was given.</p>
+</section>
+
+<section id="asic">
+<h2>The ASIC flow: RTL to GDSII on SKY130</h2>
+<p>The same <code>pipeline_top</code> was turned into a real chip layout on the open-source SkyWater 130 nm process using open tools. One command, <code>asic/run_flow.sh</code>, runs the whole flow.</p>
+<ol class="steps">
+<li><b>Synthesis (Yosys):</b> Verilog becomes a netlist of SKY130 standard cells (library <code>sky130_fd_sc_hd</code>, "high density", typical corner tt, 25 °C, 1.8 V).</li>
+<li><b>Post-synthesis checks:</b> gate-level simulation against the RTL (5000 random cycles, 0 mismatches), plus timing and power with OpenSTA.</li>
+<li><b>Floorplan:</b> choose the die size (relative sizing, 40% core utilisation), make cell rows, add <b>tap cells</b> (connect the wells to power to prevent latch-up), and build the <b>power distribution network</b> (met1 rails, met4/met5 straps).</li>
+<li><b>Placement:</b> place cells, put pins on the edges, and buffer nets that drive too many cells.</li>
+<li><b>CTS (clock tree synthesis):</b> build a buffer tree so the clock reaches all 438 flops at almost the same time. Insertion delay is about 0.54 ns.</li>
+<li><b>Routing:</b> draw wires on metal layers met1 to met5. Insert antenna diodes where needed (5 were added), then fill empty space with filler cells.</li>
+<li><b>Extraction (OpenRCX):</b> compute the real wire resistance and capacitance into a <b>SPEF</b> file.</li>
+<li><b>GDSII:</b> write <code>pipeline_top.gds</code>, the file a foundry uses to make masks.</li>
+<li><b>Sign-off:</b> Magic DRC, LVS (Magic extraction + Netgen), STA with SPEF, and a gate-level simulation of the routed netlist.</li>
+</ol>
+<dl class="gl">
+<dt>DRC</dt><dd>Design Rule Check: are all shapes legal for the foundry (minimum widths, spacings, overlaps)? Result: 0 violations.</dd>
+<dt>LVS</dt><dd>Layout Versus Schematic: does the drawn layout form the same circuit as the netlist? Result: clean, matching uniquely across 1640 cells.</dd>
+<dt>Antenna effect</dt><dd>During manufacturing, long metal wires collect charge that can damage thin gate oxide. A diode fixes it. Result: 0 violations.</dd>
+<dt>STA</dt><dd>Static Timing Analysis: checks every path's timing mathematically, without simulation.</dd>
+<dt>Corner</dt><dd>A process/voltage/temperature combination. tt = typical; ss = slow (worst for setup); ff = fast (worst for hold). The TA asked for typical only.</dd>
+<dt>Core utilisation</dt><dd>Cell area divided by core area. 40% was the target; 55.1% is the final value after buffers, the clock tree and taps were added.</dd>
+<dt>dfxtp / edfxtp</dt><dd>SKY130 D flip-flop, and D flip-flop with a built-in enable mux. Used for the 210 cleared fields and the 228 held fields respectively.</dd>
+<dt>Excluded buf_16</dt><dd>Magic flagged a <code>licon.8a</code> rule error inside that library cell itself, so you told the tools not to use it.</dd>
+</dl>
+<p><b>Why setup slack improved from +10.98 to +14.19 ns after layout:</b> after synthesis, a single gate drives up to 92 flip-flops, so its delay and slew estimate is very large. Placement adds buffer trees (<code>repair_design</code>), which split the load and make the path faster.</p>
+</section>
+
+<section id="numbers">
+<h2>Numbers to memorise</h2>
+<div class="tbl"><table>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Flip-flops (IF/ID, ID/EX, EX/MEM, MEM/WB)</td><td class="n">71 + 161 + 136 + 70 = 438</td></tr>
+<tr><td>FPGA LUTs</td><td class="n">9</td></tr>
+<tr><td>Clock</td><td class="n">20 ns = 50 MHz; 4 ns I/O delay</td></tr>
+<tr><td>NOP instruction</td><td class="n">0x00000013 = addi x0,x0,0</td></tr>
+<tr><td>Control bundle width</td><td class="n">30 bits; C_RF_WEN = bit 0</td></tr>
+<tr><td>FPGA part</td><td class="n">xczu7ev-ffvc1156-2-e (ZCU104)</td></tr>
+<tr><td>Vivado power total / static</td><td class="n">0.761 W / 0.593 W</td></tr>
+<tr><td>ASIC post-synth setup / hold slack</td><td class="n">+10.98 ns / +0.27 ns</td></tr>
+<tr><td>ASIC sign-off setup / hold slack</td><td class="n">+14.19 ns / +0.20 ns</td></tr>
+<tr><td>ASIC die</td><td class="n">211.2 × 211.7 µm = 44,711 µm²</td></tr>
+<tr><td>ASIC cell area after synthesis</td><td class="n">14,006 µm² (79% flip-flops)</td></tr>
+<tr><td>ASIC power</td><td class="n">1.57 mW post-synth; 1.74 mW post-layout</td></tr>
+<tr><td>Random test</td><td class="n">5000 cycles, 0 errors</td></tr>
+<tr><td>Monitor test</td><td class="n">12 cycles, 12 log lines</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="qa">
+<h2>Viva questions</h2>
+<p>Try to answer each one aloud before opening it. Questions tagged <span class="tag hot" style="margin:0">likely</span> come up in almost every viva.</p>
+<div class="qa-tools"><button type="button" id="openAll">Open all answers</button><button type="button" id="closeAll">Close all</button></div>
+
+<h3>About your project</h3>
+<details class="q"><summary>What is a pipeline register and why is it needed?<span class="tag hot">likely</span></summary><div class="a"><p>A set of flip-flops between two pipeline stages. At each clock edge it captures everything the next stage needs (pc, instruction, control, data), so each stage can start working on a new instruction while the next stage processes the old one. Without it, the stages would interfere with each other's signals.</p></div></details>
+<details class="q"><summary>What are clk, rst, en and flush used for?<span class="tag hot">likely</span></summary><div class="a"><p><code>clk</code>: everything updates on its rising edge. <code>rst</code>: start in a known state (a bubble). <code>en</code>: 1 means load new values; 0 means stall (hold). <code>flush</code>: discard the instruction by making a bubble, used for branch mispredicts and traps.</p></div></details>
+<details class="q"><summary>What happens if en and flush are both 1?<span class="tag hot">likely</span></summary><div class="a"><p>Flush wins and a bubble is loaded, because the <code>if (rst | flush)</code> check comes before <code>else if (en)</code>. T11-1 tests this.</p></div></details>
+<details class="q"><summary>What is a bubble? What exactly do you clear?<span class="tag hot">likely</span></summary><div class="a"><p>An empty slot that does nothing. You clear only the side-effect fields: valid, ctrl, exc, rd, rf_wen and pred_taken, and inst becomes NOP (0x00000013). Data fields hold their old values.</p></div></details>
+<details class="q"><summary>Why don't you clear the data fields too? Isn't that unsafe?<div class="tag">design</div></summary><div class="a"><p>It is safe, because nothing uses data while valid=0 and ctrl=0. The task sheet allows it. It saves logic: 228 of 438 flops need no reset path, only a clock enable.</p></div></details>
+<details class="q"><summary>Why is NOP 0x00000013?</summary><div class="a"><p>It encodes <code>addi x0, x0, 0</code>. The opcode 0010011 (OP-IMM) is 0x13, and rd=x0, rs1=x0, imm=0. Writing to x0 has no effect because x0 is hard-wired to zero. It is the official RISC-V NOP.</p></div></details>
+<details class="q"><summary>Why clear rd to 0 on a bubble?</summary><div class="a"><p>x0 is never written, and the forwarding and hazard logic ignore rd=0. So a bubble can never be mistaken for a producer of a register value.</p></div></details>
+<details class="q"><summary>Explain the MEM/WB freeze rule.<span class="tag hot">likely</span></summary><div class="a"><p>When the bus stalls (en=0), MEM/WB keeps all data, including rd, rf_wen and wdata, because the frozen instruction in EX might still be forwarding from WB. But it clears wb_valid from the first held cycle, so the instruction is retired, counted in minstret and traced only once.</p></div></details>
+<details class="q"><summary>Why is your reset synchronous and not asynchronous?<div class="tag">design</div></summary><div class="a"><p>The task sheet's rule treats rst exactly like flush, which is synchronous. Xilinx FPGA flops (FDRE/FDSE) have a built-in synchronous reset, so it costs nothing. Xilinx recommends synchronous resets, and timing analysis is simpler with them. The downside is that reset needs a running clock.</p></div></details>
+<details class="q"><summary>How did you get 161 flip-flops for ID/EX?</summary><div class="a"><p>1 valid + 16 pc + 32 inst + 1 pred_taken + 30 ctrl + 16 imm + 16 rs1_data + 16 rs2_data + 4 rs1 + 4 rs2 + 4 rd + 1 exc + 4 exc_cause + 16 exc_tval = 161.</p></div></details>
+<details class="q"><summary>Why are there only 9 LUTs? Shouldn't there be multiplexers?<div class="tag">design</div></summary><div class="a"><p>The "hold" multiplexer is absorbed into the flip-flop's clock-enable pin, and the "bubble" multiplexer into its synchronous reset/set pin. Each register needs only about 2 LUTs: one for <code>rst|flush</code> (drives R/S) and one for <code>en &amp; ~(rst|flush)</code> (drives CE). MEM/WB needs one more for the freeze rule on valid.</p></div></details>
+<details class="q"><summary>What is a load-use hazard and how is it handled?</summary><div class="a"><p>A load's data is only available after MEM, but the next instruction needs it in EX. Forwarding alone can't help, so the hazard unit stalls IF and ID (en=0) for one cycle and flushes ID/EX (a bubble into EX). After that, the value is forwarded from MEM/WB.</p></div></details>
+<details class="q"><summary>What are data, control and structural hazards?</summary><div class="a"><p><b>Data hazard:</b> an instruction needs a result that isn't written back yet. It is solved by forwarding, or by a stall for load-use. <b>Control hazard:</b> a branch outcome isn't known until EX, so wrong-path instructions get fetched. They are solved by prediction plus a flush. <b>Structural hazard:</b> two instructions need the same hardware, for example the bus or the M-unit, and the pipeline stalls.</p></div></details>
+<details class="q"><summary>Why do you carry the instruction word and pc all the way to WB?</summary><div class="a"><p>For tracing (the monitor), for exceptions (mepc needs the pc of the faulting instruction), and for debugging. They are not needed for computing results.</p></div></details>
+<details class="q"><summary>What is pred_taken and why do you clear it on a bubble?</summary><div class="a"><p>It is the fetch stage's prediction that a branch is taken. EX compares it with the real outcome to detect a misprediction. You clear it on a bubble so a stale prediction can't make the branch unit think a bubble is a branch.</p></div></details>
+<details class="q"><summary>Where are exceptions taken, and why carry exc_cause and exc_tval?</summary><div class="a"><p>An exception detected in any stage is marked and carried down the pipe, then taken in MEM (trap_take). Taking it in order ensures older instructions finish first: these are precise exceptions. exc_cause goes into mcause, and exc_tval (the faulting address or value) goes into mtval.</p></div></details>
+<details class="q"><summary>Why are the held fields X after reset? Is that a bug?</summary><div class="a"><p>They have no reset, so a simulator shows X until the first load. It is not a bug: valid and ctrl are 0 after reset, so nothing uses them. The task sheet allows "other data fields may keep their old value". On real hardware they power up as 0 or 1 at random.</p></div></details>
+
+<h3>Monitor and testbenches</h3>
+<details class="q"><summary>Why is the monitor not synthesisable? How do you keep it out of synthesis?<span class="tag hot">likely</span></summary><div class="a"><p>It uses simulator-only system tasks: $fopen, $fwrite and $sformat. Files and strings don't exist in hardware. In pipeline_top it is wrapped in <code>`ifndef SYNTHESIS</code>. Synthesis tools define SYNTHESIS, so they skip it.</p></div></details>
+<details class="q"><summary>What is a self-checking testbench?</summary><div class="a"><p>A testbench that compares outputs with expected values itself and prints PASS or FAIL. No one has to inspect waveforms by eye, so the test is repeatable and objective.</p></div></details>
+<details class="q"><summary>What is the walking-one test and what does it prove?<span class="tag hot">likely</span></summary><div class="a"><p>Drive exactly one input bit high at a time, for every bit, and check that exactly the matching output bit goes high. It proves every wire is connected to the right place, with no swapped, missing or shorted bits.</p></div></details>
+<details class="q"><summary>Why use !== instead of != in the checks?</summary><div class="a"><p><code>!==</code> compares 4-state values exactly, so X and Z count as values. <code>!=</code> returns X if either side has X, and <code>if (X)</code> is treated as false, which would hide a bug.</p></div></details>
+<details class="q"><summary>Why do you apply inputs 1 ns after the clock edge?</summary><div class="a"><p>If inputs changed at exactly the same time as the clock edge, it would be a race whether the flops see the old or the new value. Changing them 1 ns later removes the ambiguity.</p></div></details>
+<details class="q"><summary>How do you know your tests can actually catch bugs?</summary><div class="a"><p>Mutation testing: you inserted deliberate bugs (rd not cleared, two imm bits swapped, valid not cleared on freeze, en beating flush, wrong NOP word), and every one produced FAIL.</p></div></details>
+<details class="q"><summary>How does the T11-5 monitor test decide PASS?</summary><div class="a"><p>It runs a scripted 12-cycle program with all six events, then reads pipe.log and golden_pipe.log line by line with $fgets. Any difference prints FAIL; if they are identical it prints PASS. The golden file was written by hand from the script.</p></div></details>
+<details class="q"><summary>What does `ifdef RV16_DISASM do?</summary><div class="a"><p>When defined, the monitor instantiates rv16_disasm and prints assembly text such as "add x6,x5,x1". Otherwise it prints the hex instruction. The disassembler belongs to another group (T03), so you used a temporary stand-in.</p></div></details>
+
+<h3>Verilog basics</h3>
+<details class="q"><summary>Blocking (=) vs non-blocking (&lt;=)?<span class="tag hot">likely</span></summary><div class="a"><p>Blocking assigns immediately, in order, like software. Non-blocking evaluates all right-hand sides first and updates everything together at the end of the time step. Use <code>&lt;=</code> in clocked (sequential) blocks to model flip-flops correctly, and <code>=</code> in combinational blocks.</p></div></details>
+<details class="q"><summary>reg vs wire?</summary><div class="a"><p>A <code>wire</code> is a connection, driven by an assign or a module output. A <code>reg</code> is a variable assigned inside an always or initial block. A <code>reg</code> is not necessarily a flip-flop: it becomes one only when assigned in a clocked block.</p></div></details>
+<details class="q"><summary>How do you write a flip-flop vs a latch vs combinational logic?</summary><div class="a"><p>Flip-flop: <code>always @(posedge clk)</code> with <code>&lt;=</code>. Combinational: <code>always @*</code> where every output is assigned on every path. Latch: <code>always @*</code> with an incomplete if or case (an output not assigned on some path). This is usually a mistake.</p></div></details>
+<details class="q"><summary>Synchronous vs asynchronous reset in code?</summary><div class="a"><p>Synchronous: <code>always @(posedge clk) if (rst) ...</code>. Asynchronous: <code>always @(posedge clk or posedge rst) if (rst) ...</code>, which resets immediately, without waiting for the clock.</p></div></details>
+<details class="q"><summary>What is `timescale 1ns/1ps?</summary><div class="a"><p>The time unit is 1 ns (so <code>#10</code> = 10 ns) and the precision is 1 ps. Your clock <code>always #10 clk = ~clk</code> has a 20 ns period, so 50 MHz.</p></div></details>
+<details class="q"><summary>`define vs parameter vs localparam?</summary><div class="a"><p><code>`define</code> is a global text macro, used as <code>`NAME</code>. <code>parameter</code> is a per-module constant that can be overridden at instantiation, like <code>#(.VERBOSE(1))</code>. <code>localparam</code> is a module constant that cannot be overridden.</p></div></details>
+<details class="q"><summary>What does `default_nettype none do?</summary><div class="a"><p>It turns off implicit wire creation, so a misspelt or undeclared signal is a compile error instead of a silent new 1-bit wire.</p></div></details>
+<details class="q"><summary>Which Verilog constructs are not synthesisable?</summary><div class="a"><p>Delays (<code>#10</code>), <code>initial</code> blocks (mostly), system tasks ($display, $fopen, $fwrite, $finish), file I/O, real numbers, and <code>forever</code> or <code>while</code> loops without a fixed bound.</p></div></details>
+<details class="q"><summary>What are the 4 logic values in Verilog?</summary><div class="a"><p>0, 1, X (unknown) and Z (high impedance, undriven).</p></div></details>
+
+<h3>Vivado and FPGA</h3>
+<details class="q"><summary>Behavioural vs post-synthesis functional vs post-synthesis timing simulation?<span class="tag hot">likely</span></summary><div class="a"><p><b>Behavioural:</b> your RTL code, no gates, no delays; checks the logic. <b>Post-synthesis functional:</b> the synthesised netlist of LUTs and FFs with zero delay; checks that synthesis preserved behaviour. <b>Post-synthesis timing:</b> the same netlist with cell delays from an SDF file; checks that it works with real gate delays. All three gave 0 errors.</p></div></details>
+<details class="q"><summary>What is synthesis? What is implementation?<span class="tag hot">likely</span></summary><div class="a"><p>Synthesis converts RTL into a netlist of device primitives (LUTs, FFs). Implementation does place (choose physical locations) and route (wire them up), then timing with real routing delays. Bitstream generation comes after.</p></div></details>
+<details class="q"><summary>What is an XDC file and what is in yours?</summary><div class="a"><p>The constraints file. Yours has <code>create_clock -period 20</code> on clk (50 MHz), plus <code>set_input_delay 4</code> and <code>set_output_delay 4</code> on all ports. There are no pin locations, because the block's ports go to other modules, not board pins.</p></div></details>
+<details class="q"><summary>Why does the utilisation report show 678 bonded IOBs at over 100%?<span class="tag hot">likely</span></summary><div class="a"><p>Synthesis ran in normal (top-level) mode, so Vivado put an I/O buffer on every port, 678 of them, while the package has 360 pins. The block is really internal to the processor, so it should be synthesised with <code>-mode out_of_context</code>, which removes the buffers. LUT and FF counts are unaffected.</p></div></details>
+<details class="q"><summary>Why is the total power 0.761 W if your design is tiny?</summary><div class="a"><p>78% (0.593 W) is device static power: leakage of the whole XCZU7EV, paid even by an empty design. 22% is the 678 I/O buffers. Your registers use only about 2 mW (signals, logic and clock).</p></div></details>
+<details class="q"><summary>What are WNS, TNS, WHS and THS?</summary><div class="a"><p>Worst Negative Slack (worst setup slack), Total Negative Slack (sum of failing setup slack), Worst Hold Slack and Total Hold Slack. Positive WNS and WHS with TNS = THS = 0 means all timing is met.</p></div></details>
+<details class="q"><summary>What are setup and hold time? Which one can you fix by slowing the clock?<span class="tag hot">likely</span></summary><div class="a"><p>Setup: data must be stable before the clock edge. Hold: data must stay stable after the edge. Slowing the clock fixes setup violations only. Hold depends on the shortest path, not the period, so it needs added delay.</p></div></details>
+<details class="q"><summary>What is the critical path in your design?</summary><div class="a"><p>An enable input → one gate (computing <code>en &amp; ~(rst|flush)</code>, high fan-out) → the flip-flop CE pin. There is no register-to-register logic, so the path is very short and 50 MHz is met with a large margin.</p></div></details>
+<details class="q"><summary>What maximum frequency could this run at?</summary><div class="a"><p>Roughly 1/(period − slack) of the critical path. On the ASIC sign-off, about 20 − 14.19 = 5.8 ns, so roughly 170 MHz under the same 4 ns I/O-delay constraints. In a real core the limit is set by the stage logic (ALU, decoder), not by these registers.</p></div></details>
+<details class="q"><summary>Why hold reset for 200 ns in the post-synthesis testbench?</summary><div class="a"><p>Vivado's netlist simulation includes glbl.v, which asserts the Global Set/Reset (GSR) for the first 100 ns. During that time the flops ignore inputs, so starting the checks earlier would give false errors.</p></div></details>
+<details class="q"><summary>What is SDF?</summary><div class="a"><p>Standard Delay Format: a file listing the delay of every cell and net. Vivado writes one with the netlist and back-annotates it into the timing simulation.</p></div></details>
+<details class="q"><summary>Why is power confidence "Low"? How would you improve it?</summary><div class="a"><p>No switching-activity data was given, so Vivado assumed default toggle rates. Load a SAIF file from the post-synthesis simulation (with <code>read_saif</code>) to raise confidence.</p></div></details>
+<details class="q"><summary>What is a LUT? What is FDRE?</summary><div class="a"><p>A LUT is a small truth-table memory implementing any function of up to 6 inputs (UltraScale+ has 6-input LUTs). FDRE is a D flip-flop with clock enable and synchronous reset; FDSE has a synchronous set instead.</p></div></details>
+<details class="q"><summary>Why did you choose the ZCU104?</summary><div class="a"><p>It is the target board in the course handbook. The README template mentioned the Basys 3 (Artix-7), and your Yosys run gave identical counts for both families.</p></div></details>
+
+<h3>ASIC flow</h3>
+<details class="q"><summary>What is RTL to GDSII? Name the steps.<span class="tag hot">likely</span></summary><div class="a"><p>Taking Verilog all the way to a manufacturable layout: synthesis → floorplan → placement → clock tree synthesis → routing → extraction → GDSII → sign-off (DRC, LVS, STA).</p></div></details>
+<details class="q"><summary>What are DRC and LVS?<span class="tag hot">likely</span></summary><div class="a"><p>DRC (Design Rule Check) checks that layout shapes obey the foundry's rules for width, spacing and so on. Result: 0 violations. LVS (Layout Versus Schematic) checks that the layout forms exactly the same circuit as the netlist. Result: clean, 1640 cells matched.</p></div></details>
+<details class="q"><summary>What is clock tree synthesis and why is it needed?</summary><div class="a"><p>One clock pin can't drive 438 flops directly, and the clock would reach them at very different times (skew). CTS builds a balanced buffer tree so the clock arrives at nearly the same time everywhere.</p></div></details>
+<details class="q"><summary>What is the antenna effect?</summary><div class="a"><p>During manufacturing, long metal wires collect charge that can break a transistor's thin gate oxide. Diodes are added to discharge it. You inserted 5, and there are 0 violations.</p></div></details>
+<details class="q"><summary>What is core utilisation? Why 40% target but 55.1% final?</summary><div class="a"><p>Cell area divided by core area. 40% was the TA's target for the synthesised cells. After placement, the tool added port buffers, the clock tree, tap cells and antenna diodes, which raised it to 55.1%.</p></div></details>
+<details class="q"><summary>Why did setup slack improve after layout?</summary><div class="a"><p>After synthesis, one gate drives up to 92 flops, so its estimated delay is large. Placement adds buffer trees (repair_design), which split that load and make the path faster: +10.98 → +14.19 ns.</p></div></details>
+<details class="q"><summary>What are tap cells, filler cells and the PDN?</summary><div class="a"><p>Tap cells connect the substrate and wells to power and ground to prevent latch-up. Filler cells fill gaps in rows so the wells and rails are continuous. The PDN (power distribution network) is the grid of power and ground wires: met1 rails, met4/met5 straps.</p></div></details>
+<details class="q"><summary>What is a process corner? Why only typical?</summary><div class="a"><p>A combination of process, voltage and temperature: tt typical, ss slow, ff fast. The TA required no violations at the typical corner only. A real tape-out would sign off at ss for setup and ff for hold.</p></div></details>
+<details class="q"><summary>Why did you exclude sky130_fd_sc_hd__buf_16?</summary><div class="a"><p>Magic reported a licon.8a DRC error inside that library cell itself. Your first run had 10 such markers, all in buf_16 instances. Banning the cell gave 0 DRC errors.</p></div></details>
+<details class="q"><summary>What is SPEF? What is GDSII?</summary><div class="a"><p>SPEF (Standard Parasitic Exchange Format) holds the extracted resistance and capacitance of every wire, used for sign-off timing. GDSII is the binary layout file (polygons on each layer) that the foundry uses to make the masks.</p></div></details>
+<details class="q"><summary>What is the difference between dfxtp and edfxtp?</summary><div class="a"><p>Both are SKY130 D flip-flops; edfxtp has a built-in enable multiplexer. The 228 held fields use edfxtp (enable only). The 210 cleared fields use dfxtp plus mux2i/nor2 gates for the synchronous clear.</p></div></details>
+</section>
+
+<section id="weak">
+<h2>Weak spots to prepare</h2>
+<p>These are places where an examiner could catch you out. Know your answer in advance.</p>
+<div class="warn"><b class="k">1 · Not out-of-context</b>
+The Vivado run used normal mode, so it shows 678 IOBs (&gt;100%) and 0.167 W of I/O power. Say: "This only affects the report. Our block's ports are internal wires in the processor. With <code>-mode out_of_context</code> the IOBs disappear and the LUT/FF counts are unchanged."</div>
+<div class="warn"><b class="k">2 · The LUT split per module differs between your two documents</b>
+The report's table gives EX/MEM 3 LUTs and MEM/WB 2. The README (from Yosys) says MEM/WB has the extra LUT for the freeze rule. Both total 9. Vivado optimises across module boundaries in the top-level run, so it can place the shared gate in a different module. If asked, say the total and per-module FF counts are what matter, and both tools agree on those.</div>
+<div class="warn"><b class="k">3 · The README says "Vivado was not run"</b>
+The README in the zip was written before you ran Vivado. The final PDF report has the real Vivado results. If someone opens the README, explain that it is out of date on that point.</div>
+<div class="warn"><b class="k">4 · Hold slack is small (+0.20 ns)</b>
+It is positive, so it passes. The hold-critical path is a flop feeding back into itself through its own clear mux (dfxtp → mux2i → nor2 → dfxtp). Hold doesn't depend on clock frequency.</div>
+<div class="warn"><b class="k">5 · Only the typical corner</b>
+The TA asked for tt only. Admit that a real chip would need slow and fast corners too.</div>
+<div class="warn"><b class="k">6 · Monitor golden file path in Vivado</b>
+Be ready to explain the relative-path problem and how you fixed it (see the monitor section).</div>
+<div class="say"><b class="k">General viva tips</b>
+If you don't know something, say what you do know and how you would find out ("I'd check it in the timing report"). Don't guess numbers. Bring the conversation back to things you are sure of: the rule, the bubble, the freeze, 438 flops, 0 errors, DRC/LVS clean.</div>
+</section>
+
+<footer>Made from the G11 report PDF and the project source (rtl/, tb/, asic/, doc/). All figures are quoted from those files.</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var qs=document.querySelectorAll('details.q');
+  document.getElementById('openAll').addEventListener('click',function(){qs.forEach(function(d){d.open=true})});
+  document.getElementById('closeAll').addEventListener('click',function(){qs.forEach(function(d){d.open=false})});
+})();
+</script>
+
+</body>
+</html>
