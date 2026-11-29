@@ -91,6 +91,7 @@ html{scroll-behavior:smooth}
 <div class="wrap">
 <nav class="toc" aria-label="Contents">
   <div class="lbl">Contents</div>
+  <a href="#zero">Start from zero</a>
   <a href="#pitch">The 60-second answer</a>
   <a href="#pipeline">What a pipeline is</a>
   <a href="#registers">The four registers</a>
@@ -115,6 +116,102 @@ html{scroll-behavior:smooth}
   <h1>Pipeline registers and the pipeline monitor</h1>
   <p class="lede">Everything you need for the viva, explained from basic Verilog upward: what you built, why each design choice was made, what every Vivado and ASIC step means, and the questions examiners usually ask. Every number here comes from your report and code.</p>
 </header>
+
+<section id="zero">
+<h2>Start from zero: what is this project?</h2>
+<p>Read this part first if the project feels unfamiliar. It needs nothing more than basic Verilog.</p>
+
+<h3>1. The big class project</h3>
+<p>In the course <b>EE2102H (Digital VLSI Circuits)</b>, the whole class builds one small processor together. It is called <b>RV16</b>. The work is split into numbered <b>tasks</b>, and each <b>group</b> gets one task. Your group is <b>G11</b> and your task is <b>T11</b>. Other groups build other parts, for example:</p>
+<ul>
+<li>T03: the disassembler (turns an instruction number into text like <code>add x6,x5,x1</code>)</li>
+<li>T05: the immediate generator (part of decode)</li>
+<li>T12: the hazard unit (decides when to stall or flush, and drives <i>your</i> <code>en</code> and <code>flush</code> inputs)</li>
+<li>T13: the write-back mux (produces the <code>wdata</code> that enters your MEM/WB register)</li>
+<li>T24 / G24: puts all the parts together into the full chip and tests it</li>
+</ul>
+<p>So you did not build a whole processor. You built <b>one piece that every other piece passes through</b>: the registers between the pipeline stages, plus a debugging tool that prints what is happening inside.</p>
+
+<h3>2. What a processor does</h3>
+<p>A processor reads a list of <b>instructions</b> from memory, one by one, and carries them out. Each instruction is a 32-bit number that means something like "add these two registers". Some examples from your own test:</p>
+<div class="tbl"><table>
+<thead><tr><th>Instruction</th><th>Hex word</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>addi x1, x0, 5</code></td><td class="n">00500093</td><td>x1 = 0 + 5</td></tr>
+<tr><td><code>lh x5, 0(x2)</code></td><td class="n">00011283</td><td>Load a 16-bit value from memory at address x2 into x5</td></tr>
+<tr><td><code>add x6, x5, x1</code></td><td class="n">00128333</td><td>x6 = x5 + x1</td></tr>
+<tr><td><code>mul x7, x6, x1</code></td><td class="n">021303b3</td><td>x7 = x6 × x1</td></tr>
+<tr><td><code>beq x0, x0, 0x0040</code></td><td class="n">02000863</td><td>If x0 == x0 (always true), jump to address 0x0040</td></tr>
+<tr><td><code>sh x6, 2(x2)</code></td><td class="n">00611123</td><td>Store x6 into memory at address x2 + 2</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Registers x0–x15</b> are 16 small storage slots inside the processor. x0 is always 0. (These are the processor's registers, which are different from your <i>pipeline</i> registers.)</li>
+<li><b>pc</b> (program counter) is the address of the instruction being fetched. It normally goes up by 4 each time (0000, 0004, 0008…) because each instruction is 4 bytes.</li>
+<li><b>RISC-V</b> is a free, open instruction set: the agreed meaning of each 32-bit instruction number.</li>
+<li><b>RV16</b> means the course's own small version of RISC-V. Instructions are 32 bits like normal RISC-V, but data, addresses and pc are only <b>16 bits</b>, and there are 16 registers (so a register number fits in 4 bits).</li>
+</ul>
+
+<h3>3. Why "pipelined"? A laundry example</h3>
+<p>Doing laundry has steps: wash, dry, fold. If you wait for load 1 to be folded before washing load 2, everything is slow. Instead, while load 1 is in the dryer you put load 2 in the washer. Every machine stays busy.</p>
+<p>A pipelined processor does the same with five steps: <b>IF</b> (fetch), <b>ID</b> (decode), <b>EX</b> (execute), <b>MEM</b> (memory), <b>WB</b> (write-back). Each clock cycle, every instruction moves one step forward, and a new one enters.</p>
+<p>Your <b>pipeline registers</b> are the baskets between the machines. At each clock edge, a basket catches what one stage produced and holds it steady for the next stage during the whole next cycle. Without the baskets, a stage's output would change while the next stage is still using it.</p>
+
+<h3>4. A pipeline register in Verilog: the simplest version</h3>
+<p>At heart, each of your four files is this, just with many more signals:</p>
+<pre><code>always @(posedge clk)
+    out &lt;= in;      // at every rising clock edge, copy input to output</code></pre>
+<p>Then you add three controls on top:</p>
+<ul>
+<li><b>en = 0 (stall):</b> don't copy, keep the old value. Used when the next stage isn't ready.</li>
+<li><b>flush = 1:</b> throw the instruction away and put an empty slot (a <b>bubble</b>) in its place. Used when the instruction should never have been fetched, for example after a branch jumps elsewhere.</li>
+<li><b>rst = 1:</b> start empty (also a bubble).</li>
+</ul>
+<p>That's it. The rest of this guide explains the details and the reasons.</p>
+
+<h3>5. Watching an instruction move: your monitor test, cycle by cycle</h3>
+<p>This is the actual output of your pipeline monitor (<code>golden_pipe_disasm.log</code>). Each row is one clock cycle. Read a column downward to watch one instruction move from ID to WB.</p>
+<pre><code>c000001 IF 0000 | ID ---- bubble    | EX ---- bubble    | MEM ---- bubble   | WB ---- bubble   | -
+c000002 IF 0004 | ID 0000 addi x1.. | EX ---- bubble    | MEM ---- bubble   | WB ---- bubble   | -
+c000003 IF 0008 | ID 0004 lh x5..   | EX 0000 addi x1.. | MEM ---- bubble   | WB ---- bubble   | -
+c000004 IF 000c | ID 0008 add x6..  | EX 0004 lh x5..   | MEM 0000 addi x1..| WB ---- bubble   | LU
+c000005 IF 000c | ID 0008 add x6..  | EX ---- bubble    | MEM 0004 lh x5..  | WB 0000 addi x1..| MS
+c000006 IF 000c | ID 0008 add x6..  | EX ---- bubble    | MEM 0004 lh x5..  | WB ---- bubble   | -
+c000007 IF 0010 | ID 000c mul x7..  | EX 0008 add x6..  | MEM ---- bubble   | WB 0004 lh x5..  | -
+...
+c000010 IF 0018 | ID 0014 sh x6..   | EX 0010 beq ..    | MEM 000c mul x7.. | WB ---- bubble   | BR
+c000011 IF 0040 | ID ---- bubble    | EX ---- bubble    | MEM 0010 beq ..   | WB 000c mul x7.. | TR
+c000012 IF 0080 | ID ---- bubble    | EX ---- bubble    | MEM ---- bubble   | WB ---- bubble   | ...</code></pre>
+<ul>
+<li><b>Cycles 1–4:</b> the pipeline fills up. <code>addi</code> moves ID → EX → MEM, one stage per cycle.</li>
+<li><b>Cycle 4, LU (load-use):</b> <code>add x6,x5,x1</code> needs x5, but <code>lh</code> is still loading it. So <code>add</code> waits in ID (stall, en=0), and a bubble goes into EX instead (flush).</li>
+<li><b>Cycle 5, MS (memory stall):</b> the load waits for memory, so everything freezes. In cycle 6, WB shows a bubble: <code>addi</code> already finished and must not be counted twice. This is the MEM/WB freeze rule.</li>
+<li><b>Cycle 10, BR (branch):</b> <code>beq</code> jumps to 0x0040. The instructions fetched after it were the wrong ones, so they are flushed (bubbles in ID and EX), and IF goes to 0040.</li>
+<li><b>Cycle 11, TR (trap):</b> an exception. Everything is flushed, and IF jumps to the trap handler at 0080.</li>
+</ul>
+<p>Your four registers are what make each of those moves, stalls and bubbles happen. The monitor is the tool that prints it.</p>
+
+<h3>6. FPGA vs ASIC: the two things you did with the design</h3>
+<ul>
+<li><b>FPGA (Vivado, ZCU104 board):</b> an FPGA is a reprogrammable chip made of LUTs (small logic tables) and flip-flops. Vivado turned your Verilog into those parts (<b>synthesis</b>) and you checked the result still works (<b>post-synthesis simulation</b>), how much of the chip it uses (<b>utilisation</b>), whether it is fast enough (<b>timing</b>) and how much <b>power</b> it uses.</li>
+<li><b>ASIC (SKY130):</b> an ASIC is a custom chip that is manufactured. With open-source tools you went from Verilog to the actual chip drawing (a <b>GDSII</b> file): every transistor and wire on a 211 × 212 µm piece of silicon, checked to be manufacturable (<b>DRC</b>), matching the circuit (<b>LVS</b>) and fast enough at 50 MHz.</li>
+</ul>
+
+<h3>7. Your project's files, in plain words</h3>
+<div class="tbl"><table>
+<thead><tr><th>File</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>rtl/pipe_if_id.v</code> … <code>pipe_mem_wb.v</code></td><td>The four pipeline registers: the actual design.</td></tr>
+<tr><td><code>rtl/pipe_monitor.v</code></td><td>Prints one line per cycle to <code>pipe.log</code>. Simulation only.</td></tr>
+<tr><td><code>rtl/pipeline_top.v</code></td><td>Connects the four registers in a chain. This is the "top" you synthesise.</td></tr>
+<tr><td><code>include/rv16_defs.vh</code></td><td>Shared constants for the whole class (NOP word, control-bit positions). Not yours to edit.</td></tr>
+<tr><td><code>tb/tb_*.v</code></td><td>Testbenches: Verilog that drives inputs and checks outputs, printing PASS or FAIL.</td></tr>
+<tr><td><code>tb/golden_pipe.log</code></td><td>The correct monitor output, written by hand, used to check the monitor.</td></tr>
+<tr><td><code>asic/</code></td><td>Scripts and results for the SKY130 chip layout.</td></tr>
+<tr><td><code>syn/</code></td><td>FPGA synthesis scripts and reports.</td></tr>
+</tbody></table></div>
+<div class="say"><b class="k">If you remember only one sentence</b>
+"We built the four registers that sit between the five stages of the class's RV16 processor. Each one copies its inputs at every clock edge, holds them when stalled, and turns into an empty bubble when flushed or reset."</div>
+</section>
 
 <section id="pitch">
 <h2>The 60-second answer</h2>
